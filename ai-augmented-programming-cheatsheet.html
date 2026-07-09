@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Augmented Programming — Interview Cheatsheet</title>
+<style>
+  @page { margin: 0.6in 0.5in; size: letter; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 9.5pt;
+    line-height: 1.35;
+    color: #1a1a1a;
+    max-width: 100%;
+    margin: 0;
+    padding: 0.4in;
+  }
+  h1 {
+    font-size: 16pt;
+    margin: 0 0 4px 0;
+    color: #111;
+    border-bottom: 2px solid #2563eb;
+    padding-bottom: 6px;
+  }
+  .subtitle { font-size: 9pt; color: #555; margin-bottom: 14px; }
+  h2 {
+    font-size: 10pt;
+    margin: 12px 0 4px 0;
+    color: #1e40af;
+    background: #eff6ff;
+    padding: 4px 8px;
+    border-left: 3px solid #2563eb;
+    page-break-after: avoid;
+  }
+  .q { font-weight: 600; color: #333; margin: 0 0 3px 0; font-size: 9pt; }
+  .a {
+    margin: 0 0 8px 0;
+    padding-left: 10px;
+    border-left: 2px solid #22c55e;
+  }
+  .a li { margin-bottom: 2px; }
+  .theme {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 8px 10px;
+    margin: 10px 0;
+    border-radius: 4px;
+    font-size: 8.5pt;
+  }
+  .theme strong { color: #1e40af; }
+  ul { margin: 2px 0; padding-left: 16px; }
+  .page-break { page-break-before: always; }
+  footer { font-size: 7.5pt; color: #888; margin-top: 12px; text-align: center; }
+</style>
+</head>
+<body>
+
+<h1>AI Augmented Programming — Interview Cheatsheet</h1>
+<p class="subtitle">Multiple-choice (select all that apply) · Correct answers only</p>
+
+<div class="theme">
+<strong>Core themes to remember:</strong>
+Coverage ≠ correctness · Prompt specificity drives output quality · AI infers patterns, not implementation · Human review is mandatory for production/regulated use · Profiling/context before optimization · Skill erosion from uncritical acceptance · Risk-tiered validation scales ethically
+</div>
+
+<h2>1. Line Coverage vs Production Bug</h2>
+<p class="q">85% line coverage; bug found in a covered line two weeks later.</p>
+<ul class="a">
+<li>Bug introduced after tests generated; suite not re-run</li>
+<li>AI coverage percentages are estimates and may overstate execution</li>
+<li>Line coverage = executed, not that assertions verified correct outcomes</li>
+</ul>
+
+<h2>2. Branch Coverage & Input Combinations</h2>
+<p class="q">84% branch coverage at merge; defect from two input conditions never exercised together.</p>
+<ul class="a">
+<li>Coverage measures paths executed, not all meaningful input combinations tested together</li>
+</ul>
+
+<h2>3. Vague Prompts (Database)</h2>
+<p class="q">"Help me with the database thing" → generic SQL overview.</p>
+<ul class="a">
+<li>Neither prompt specified platform, symptoms, table structures, or expected output</li>
+</ul>
+
+<h2>4. Kubernetes IaC Validation Gaps</h2>
+<p class="q">AI manifest: no resource limits, no liveness probes, single replica → production instability.</p>
+<ul class="a">
+<li>Prompt had no operational requirements (replicas, limits, health checks) → valid but underspecified</li>
+</ul>
+
+<h2>5. API Docs vs Implementation</h2>
+<p class="q">Documented <code>include_archived</code> as optional (default false); code requires it (400 if omitted).</p>
+<ul class="a">
+<li>AI inferred behavior from naming/patterns, not implementation → review mandatory before publish</li>
+</ul>
+
+<h2>6. Skill Erosion / Ethics</h2>
+<p class="q">Juniors stop asking questions, don't push back on AI, declining independent reasoning.</p>
+<ul class="a">
+<li>Skill erosion through over-reliance — reasoning atrophies without critical engagement</li>
+</ul>
+
+<h2>7. AI Debugging vs Traditional Debugger</h2>
+<p class="q">When is AI debugging substantially less valuable than breakpoints/step-through?</p>
+<ul class="a">
+<li>Transient heap/lifecycle bugs (use-after-free, double-free) needing live runtime state</li>
+</ul>
+
+<h2>8. Performance Tool Without Profiling</h2>
+<p class="q">Three AI optimizations implemented; no production improvement.</p>
+<ul class="a">
+<li>Without profiling, AI optimized non-critical-path code — sound changes, no latency impact</li>
+</ul>
+
+<h2>9. Context Window Security Risks</h2>
+<p class="q">Security risks from how AI tools handle the context window.</p>
+<ul class="a">
+<li>Secrets/credentials in open IDE files sent to cloud AI without explicit awareness</li>
+<li>Stack traces/logs may transmit env vars, hostnames, partial credentials</li>
+</ul>
+
+<h2>10. Architecture Validation (Event-Driven)</h2>
+<p class="q">AI says design is great; senior engineer objects to using it as validation.</p>
+<ul class="a">
+<li>AI assessed generic fit without failure modes, team experience, or real throughput — input, not substitute</li>
+</ul>
+
+<h2>11. Discount Function Defect</h2>
+<p class="q"><code>discount_pct=20</code> (not 0.20) → negative prices.</p>
+<ul class="a">
+<li>Logical gap from underspecified prompt — expected numeric format not stated</li>
+</ul>
+
+<h2>12. On-Prem vs Cloud AI Deployment</h2>
+<p class="q">Accurate tradeoffs in a development environment.</p>
+<ul class="a">
+<li>Cloud: updated models, no infra overhead; must accept vendor data/retention terms</li>
+<li>On-prem: code stays in org infra (less IP risk); org manages updates, hardware, scaling</li>
+</ul>
+
+<h2>13. Refactoring Judgment (NumPy)</h2>
+<p class="q">AI suggests NumPy vectorization; 200 records/batch, 4 years stable, no NumPy experience.</p>
+<ul class="a">
+<li>Weigh benefit vs cost — negligible perf gain, new dependency burden, stability matters</li>
+</ul>
+
+<h2>14. Latency Spike Investigation</h2>
+<p class="q">Checkout spike 2:00–2:15 PM daily; hypotheses: scheduled job vs memory leak.</p>
+<ul class="a">
+<li>Review memory/CPU telemetry across incident days (growth vs sharp spike pattern)</li>
+<li>Cross-reference 2 PM against cron/deployment scheduler for checkout dependencies</li>
+</ul>
+
+<h2>15. Branch Coverage & Release Readiness</h2>
+<p class="q">90% branch coverage on AI checkout tests — sufficient to release?</p>
+<ul class="a">
+<li>Review edge cases (empty cart, expired codes, payment failures) metrics don't reveal</li>
+<li>High branch coverage ≠ assertions checking correct expected outcomes</li>
+</ul>
+
+<h2>16. Lines of Code as Productivity</h2>
+<p class="q">28% more LOC/week cited as productivity proof.</p>
+<ul class="a">
+<li>AI inflates LOC without matching value — boilerplate, redundant logic, heavy post-edit work</li>
+</ul>
+
+<h2>17. Prompt Refinement (Low Stock)</h2>
+<p class="q">AI used fixed threshold 10; need per-category thresholds (20/5/10).</p>
+<ul class="a">
+<li>Refine prompt with thresholds, data structure, example input; validate before integration</li>
+<li>Instruct AI to create a config file for threshold values</li>
+</ul>
+
+<h2>18. External API Documentation Prompt</h2>
+<p class="q">Docs use internal names, omit auth — fix all three gaps.</p>
+<ul class="a">
+<li>Specify external audience, public-facing service names, require auth/rate limiting/error handling sections</li>
+</ul>
+
+<h2>19. Content Moderation Fairness</h2>
+<p class="q">3× flagging rate for certain geographic regions.</p>
+<ul class="a">
+<li>Disparate rate requires investigation — model proxy bias or inequitable policy application</li>
+</ul>
+
+<h2>20. Validation Framework (Insurance)</h2>
+<p class="q">Incidents: missing null check; hardcoded premium rate.</p>
+<ul class="a">
+<li>Static analysis flagging hardcoded numeric literals in business logic</li>
+<li>Review checklist: test null, empty, boundary inputs on AI-generated code</li>
+<li>Requirements traceability — each acceptance criterion has implementation</li>
+</ul>
+
+<div class="page-break"></div>
+
+<h2>21. Standardizing AI Code Review Prompt</h2>
+<p class="q">"You are a code reviewer. Review the code." → inconsistent output.</p>
+<ul class="a">
+<li>Replace with structured spec: domain, categories (security/perf/maintainability/coverage), output format, example review</li>
+</ul>
+
+<h2>22. Alert Fatigue (Anomaly Detection)</h2>
+<p class="q">847 alerts/week, 31 real; engineers ignore all by day 5.</p>
+<ul class="a">
+<li>Tune baseline learning + per-metric sensitivity from false-positive analysis; suppress noisy metrics</li>
+</ul>
+
+<h2>23. Microservices for Startup MVP</h2>
+<p class="q">8 services, 4 devs, no DevOps, 6-week deadline → MVP incomplete.</p>
+<ul class="a">
+<li>AI recommended scaled architecture without team size, maturity, or timeline — team accepted blindly</li>
+</ul>
+
+<h2>24. AI Refactoring at Scale (Java, 34% Coverage)</h2>
+<p class="q">200K-line codebase, continuous deploy, incident history from untested paths.</p>
+<ul class="a">
+<li>Per-section coverage threshold before AI refactor; manual validation; feature branch + full suite gate</li>
+<li>Restrict AI refactoring to high-coverage module (billing 80%+); defer low-coverage modules</li>
+</ul>
+
+<h2>25. Prompt Engineering Standardization</h2>
+<p class="q">Variable quality, missing error handling patterns, rework exceeds manual coding time.</p>
+<ul class="a">
+<li>Shared prompt library — validate high performers, document, distribute, refine continuously</li>
+<li>Task-specific templates encoding standards, error handling, expected output structure</li>
+</ul>
+
+<h2>26. Compliance Test Certification (Healthcare)</h2>
+<p class="q">76% branch coverage, all pass, no specs written — certify for audit?</p>
+<ul class="a">
+<li>Decline until each assertion traced to documented behavioral requirement</li>
+</ul>
+
+<h2>27. Peer Review Automation Bias</h2>
+<p class="q">AI code reviewed in 4 min vs 11 min manual; 3× higher post-release defects.</p>
+<ul class="a">
+<li>Reviewers anchor to fluent AI output — check style, miss logic/requirement gaps</li>
+<li>Policy applied inconsistently — full standard for manual, formality for AI</li>
+</ul>
+
+<h2>28. Regulatory Medical Device Documentation</h2>
+<p class="q">AI docs submitted as regulatory evidence of specified behavior.</p>
+<ul class="a">
+<li>Incorrect safety-relevant description → false compliance claim with legal/patient safety consequences</li>
+</ul>
+
+<h2>29. Performance Anti-Patterns Without Profiling</h2>
+<p class="q">Full-queue sort on each arrival; full user table query per ticket update.</p>
+<ul class="a">
+<li>Full-table query on high-frequency event — cost grows with table size (structural inefficiency)</li>
+<li>Full-queue sort — cost scales with backlog size (structural scalability risk)</li>
+</ul>
+
+<h2>30. HIPAA AI Code Generation</h2>
+<p class="q">HIPAA-specific risks for risk-benefit analysis.</p>
+<ul class="a">
+<li>Training cutoff — may miss recent HIPAA guidance; needs compliance validation</li>
+<li>Functionally correct but missing audit logging, RBAC, encryption — no indication anything is missing</li>
+<li>Generated logging may write PHI to unprotected logs/streams</li>
+</ul>
+
+<h2>31. AI Design Support Program</h2>
+<p class="q">3 teams succeed (evaluate alternatives); 5 fail (implement top suggestion).</p>
+<ul class="a">
+<li>Formalize: generate alternatives, score against requirements, mandatory selection rationale</li>
+</ul>
+
+<h2>32. AI Onboarding (Video vs Embedded Program)</h2>
+<p class="q">Approach A: 2hr video. Approach B: 4-week real sprint tasks + peer review + acceptance tracking.</p>
+<ul class="a">
+<li>Approach B — builds judgment to accept/reject; peer review + tracking catches misuse early</li>
+</ul>
+
+<h2>33. Auth Review Policy Side Effect</h2>
+<p class="q">Auth defects down; authorization defects up after targeted auth review policy.</p>
+<ul class="a">
+<li>Reviews focus on auth code, not downstream authorization functions</li>
+<li>False sense of completeness — less scrutiny on adjacent authorization logic</li>
+</ul>
+
+<h2>34. Responsible AI Framework (Government Benefits)</h2>
+<p class="q">Accountability, fairness, IP — sustainable for 300 engineers.</p>
+<ul class="a">
+<li>Risk-tiered review — escalating validation for eligibility-determining logic</li>
+<li>Annual vendor assessments — IP ownership, training data usage, indemnification</li>
+<li>Fairness testing — underrepresented demographics; review disproportionate denial rates</li>
+</ul>
+
+<h2>35. AI-Augmented Debugging (Loan Regression)</h2>
+<p class="q">Credit scores 620–680 now rejected; AI suggests off-by-one in threshold.</p>
+<ul class="a">
+<li>Boundary unit tests (619, 620, 680, 681) vs pre-release expected outputs before changing code</li>
+<li>Verify rejections concentrated in 620–680 band in affected records</li>
+<li>Submit pre/post-release threshold logic for line-level diff analysis</li>
+</ul>
+
+<h2>36. Large Module Decomposition (8K Lines)</h2>
+<p class="q">AI proposes 5-module split; tech lead considers single-sprint full decomposition.</p>
+<ul class="a">
+<li>Single-sprint full split is high-risk — hidden coupling, low coverage, implicit knowledge → phased extraction with tests first</li>
+</ul>
+
+<h2>37. SRE Incident Response (Fintech)</h2>
+<p class="q">2M tx/day; improve speed while keeping human oversight for regulators.</p>
+<ul class="a">
+<li>AI anomaly detection on key metrics; alerts to engineers with context — no auto-remediation without human</li>
+<li>Autonomous only for pre-approved reversible actions (cache clear, pool refresh); approval for rollbacks/scaling/tx impact</li>
+<li>AI incident context panel — correlated events, service graph, deployments, similar incidents</li>
+</ul>
+
+<footer>AI Augmented Programming Interview Cheatsheet · Generated Jul 9, 2026</footer>
+</body>
+</html>
