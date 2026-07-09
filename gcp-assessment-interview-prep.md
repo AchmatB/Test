@@ -1,330 +1,328 @@
-# GCP Multi-Choice Assessment — Interview Prep Reference
+# GCP Assessment Notes — Interview Prep
 
-Quick-reference guide from assessment Q&A. Answers listed first, with brief rationale.
-
----
-
-## 1. Microservices — Inventory Updates (Cloud Run + VPC)
-
-**Requirements:** Auto-scale, service-to-service auth, VPC invocation, low latency.
-
-**Select:**
-- Set ingress to `internal-and-cloud-load-balancing` for services
-- Authenticate service-to-service traffic using IAM service accounts
-- Use VPC connectors to route traffic internally between services
-
-**Do not select:**
-- Enable IAP on Cloud Run endpoints (user access, not S2S)
-- Assign public IPs to services (works against VPC-internal design)
+Hey — here's everything we went through, written the way I'd explain it if we were chatting before your interview. Answers first, then a quick "why" so you can talk through it naturally if they ask you to expand.
 
 ---
 
-## 2. Online Gaming — Multiplayer Backend HA
+## 1. Microservices doing inventory updates on Cloud Run
 
-**Requirements:** Multi-zone distribution, rolling updates, CPU autoscaling.
+**The setup:** Auto-scaling, services talking to each other, everything running inside a VPC, and you want low latency.
 
-**Answer:** **Use a regional managed instance group with a load balancer and autoscaling policies.**
+**Pick these three:**
+- Set ingress to **internal-and-cloud-load-balancing**
+- Authenticate service-to-service traffic with **IAM service accounts**
+- Use **VPC connectors** to route traffic internally
 
-**Why:** Regional MIG distributes across zones; load balancer + autoscaling + rolling updates are built-in.
-
----
-
-## 3. Compromised Service Account — Contain & Remediate
-
-**Scenario:** Spike in privileged actions (VM creation, firewall changes, KMS access).
-
-**Select:**
-- Disable the compromised service account and revoke credentials
-- Rotate the encryption keys accessed by the compromised service account
-- Use Cloud Audit Logs to trace the source and timeline of compromised actions
-
-**Do not select:**
-- Modify firewall rules for ingress/egress logging (visibility only)
-- Grant broader roles to break-glass admin (should be pre-provisioned)
+**Skip these:**
+- **IAP** — that's for human users hitting a web app, not machine-to-machine calls
+- **Public IPs** — completely the wrong direction when you're trying to stay internal and fast
 
 ---
 
-## 4. Security Audit Team — Read-Only Access in Shared Folder
+## 2. Online gaming backend that needs to survive player spikes
 
-**Requirements:** Minimal maintenance, no visibility into other departments, existing + future resources.
+**The setup:** Multiplayer backend across zones, rolling updates, scales on CPU when players pile in.
 
-**Answer:** **Apply the Predefined Security Reviewer role to the audit group at the folder level.**
+**Answer: D — Regional managed instance group + load balancer + autoscaling policies.**
 
-**Why:** Folder-level inheritance covers future projects; scoped to that folder only. Security Reviewer is purpose-built for audits (better than generic Viewer).
-
----
-
-## 5. GKE Multi-Tenant — Namespace Isolation & Privileged Containers
-
-**Select:**
-- Use PodSecurityPolicies to prevent privileged mode and enforce namespace-level constraints
-- Configure network policies to deny ingress traffic by default and permit namespace-specific traffic
-
-**Do not select:**
-- IAM Conditions at project level (GCP layer, not pod isolation)
-- Assign namespaces a Kubernetes service account (insufficient)
-- Binary Authorization at namespace level (image trust, not privilege/network isolation)
-
-> **Note:** PodSecurityPolicy is deprecated (removed K8s 1.25+). Modern equivalent: **Pod Security Standards / Pod Security Admission**.
+That's basically the textbook GCP answer. Regional MIG spreads you across zones, the load balancer handles traffic, autoscaling handles spikes, and rolling updates are built in. The other options are either manual (deploy by zone), fragile (unmanaged + Cloud Functions restarts), or the wrong product (App Engine Flexible isn't what they're asking for here).
 
 ---
 
-## 6. Cloud SQL PostgreSQL — Performance During Traffic Surge
+## 3. Compromised service account doing scary stuff
 
-**Select:**
-- Upgrade to a custom machine type with vCPUs and memory
-- Enable automatic query plan recommendations to optimize queries
-- Increase the storage size to permit IOPS throughput
+**The setup:** A batch processing SA suddenly starts creating VMs, changing firewall rules, and touching KMS keys.
 
-**Do not select:**
-- Restart the instance (temporary, not real mitigation)
-- Enable automatic failover to distribute load across replicas (failover ≠ load distribution)
+**Pick these three:**
+- **Disable the SA and revoke credentials** — stop the bleeding first
+- **Rotate the KMS keys** it accessed — remediation
+- **Use Cloud Audit Logs** — figure out what happened and when
 
----
-
-## 7. SAP Migration — Hybrid Connectivity HA
-
-**Requirements:** Redundant connectivity, minimal packet loss, latency, throughput, uptime.
-
-**Select:**
-- Deploy Dedicated Interconnects with separate edge availability domains and BGP failover
-- Use a Dedicated Interconnect with dual VLAN attachments by region
-
-**Do not select:**
-- Site-to-site VPN with BGP (lower throughput/higher latency vs Interconnect)
-- HA VPN with policy-based routing (GCP HA VPN uses route-based BGP)
-- Cloud VPN + Partner Interconnect across regions (inconsistent design)
+**Skip these:**
+- Logging firewall ingress/egress — useful for visibility, but it doesn't contain or fix a rogue account
+- Granting broader break-glass roles mid-incident — break-glass should already exist; don't expand permissions during an active breach
 
 ---
 
-## 8. Cloud Build CI/CD — Medical Device Compliance
+## 4. Audit team that needs read-only access in one folder
 
-**Requirements:** Isolated environment, artifacts, reuse shared build logic, horizontal scaling.
+**The setup:** Security audit team, shared folder, needs to see existing and future resources, but NOT other departments' stuff. Minimal maintenance.
 
-**Answer:** **Custom build steps packaged as reusable Docker containers.**
+**Answer: Security Reviewer role at the folder level.**
 
-**Why:** Standard pattern for shared logic across services via custom builder images in `cloudbuild.yaml`.
-
----
-
-## 9. Cloud Monitoring — Alert on Failed API Calls (>200 in 5 min)
-
-**Answer:** **Define a log-based metric by applying a filter to custom log entries for API failure conditions.**
-
-**Then:** Create an alert policy on that metric.
-
-**Do not select:** Debug Snapshots, GKE metric exporters, BigQuery scheduled queries.
+Folder-level means anything added later is automatically covered — no chasing new projects. Security Reviewer is literally built for audit teams (Viewer works too, but Security Reviewer is the more precise pick). Organization Viewer would expose everything, and manually assigning roles per project is a maintenance nightmare.
 
 ---
 
-## 10. BigQuery — Prevent Full Partition Scans
+## 5. GKE multi-tenant — keep namespaces isolated and block privileged containers
 
-**Scenario:** Table partitioned by `event_date`; users omit date filter → high cost/latency.
+**Pick these two:**
+- **PodSecurityPolicies** (or Pod Security Standards in modern clusters) to block privileged containers
+- **Network policies** — default deny ingress, then allow only within the namespace
 
-**Answer:** **Use a `require_partition_filter` setting on the table.**
-
----
-
-## 11. Cloud Storage — Multi-Tenant Bucket Isolation
-
-**Requirements:** Single project, multiple client buckets; each SA accesses only its bucket.
-
-**Answer:** **Create conditional IAM bindings at the bucket level and grant Storage Object Admin to service accounts.**
+**Skip these:**
+- IAM Conditions at the project level — that's GCP IAM, not Kubernetes pod isolation
+- "Just assign a service account to the namespace" — doesn't solve either problem
+- Binary Authorization — that's about trusted images, not cross-namespace access or privileged mode
 
 ---
 
-## 12. Pub/Sub — High Throughput, Unacked Messages, Duplication
+## 6. Cloud SQL PostgreSQL choking during a traffic surge
 
-**Select:**
-- Implement flow control and concurrency limits in subscriber clients
-- Increase the acknowledgment deadline to accommodate processing times
+**Pick these three:**
+- **Upgrade the machine type** (more vCPU/RAM)
+- **Enable automatic query plan recommendations**
+- **Increase storage size** for more IOPS
 
-**Do not select:** Switch Pull→Push, dead-letter topics (poison messages only), ordering keys (increases latency).
-
----
-
-## 13. Pub/Sub — Consumer Lag & Duplication
-
-**Answer:** **Switch from Push to Pull subscriptions and scale consumers horizontally based on backlog metrics.**
-
-**Why:** Pull gives flow control; multiple pull workers share load; autoscale on backlog.
+**Skip these:**
+- Restarting the instance — band-aid, not a fix
+- Automatic failover for "load distribution" — failover is for when the primary dies, not for spreading read load
 
 ---
 
-## 14. Cloud Spanner — Query Latency (Without Scaling Cost)
+## 7. SAP migration — hybrid connectivity that actually stays up
 
-**Select:**
-- Use interleaved tables with hierarchy to share related data physically
-- Denormalize tables used in complex joins to reduce lookup operations
-- Add secondary indexes to filterable columns used in WHERE clauses
+**The setup:** Redundant connectivity, low packet loss, good latency and throughput.
 
-**Do not select:** Increase regional replicas (adds cost); move to BigQuery batch exports (not real-time).
+**Pick these two:**
+- **Dedicated Interconnect** with separate edge availability domains + BGP failover
+- **Dedicated Interconnect** with dual VLAN attachments per region
 
----
-
-## 15. Terraform — Maintainability & Reduce Duplication
-
-**Select:**
-- Use locals to consolidate used expressions
-- Move repeated resource blocks into separate modules
-
-**Do not select:** Hard-coded values, `terraform console` for provisioning, monolithic modules.
+**Skip these:**
+- Plain site-to-site VPN — fine for small stuff, not SAP-grade throughput/latency
+- HA VPN with "policy-based routing" — GCP HA VPN uses route-based BGP, and the wording is a trap
+- Mixing Cloud VPN in one region with Partner Interconnect in another — messy, inconsistent
 
 ---
 
-## 16. Compute Engine — Batch Job Cost Optimization
+## 8. Cloud Build for a medical device startup
 
-**Scenario:** High-memory VMs, jobs run 3–5 days/week.
+**The setup:** Isolated builds, artifacts, shared build logic across services, scales horizontally.
 
-**Select:**
-- Use preemptible VMs with fault-tolerant job checkpoints
-- Schedule instance start and stop operations to match batch job windows
+**Answer: Custom build steps packaged as reusable Docker containers.**
 
-**Do not select:** Run continuously for SUDs; CUD (pay even when stopped); Cloud Functions (not for multi-day high-memory jobs).
+That's how you share logic — build a custom builder image once, reference it in every service's `cloudbuild.yaml`. Cloud Build already isolates each step and scales workers; you don't need Cloud Run jobs or gcloud cache hacks for this.
 
 ---
 
-## 17. Cloud Storage — Lifecycle for Marketing Assets
+## 9. Alert when failed API calls exceed 200 in 5 minutes
 
-**Scenario:** Heavy retrieval month 1, sharp decline after.
+**Answer: Define a log-based metric filtered on your API failure log entries.**
 
-**Answer:** **Transition assets to a cost-optimized storage class after the initial demand window passes.**
-
-**Pattern:** Standard during peak → Nearline/Coldline/Archive via lifecycle rule when access drops.
+Your app logs the failures → you filter those logs into a metric → you alert when the count crosses 200 in a 5-minute window. Debug Snapshots are for debugging, BigQuery scheduled queries are too slow for real-time alerting, and a GKE metric exporter is overkill when Cloud Logging already covers Cloud Run and GKE.
 
 ---
 
-## 18. BigQuery IAM — Least Privilege for SQL Queries
+## 10. BigQuery table partitioned by date but nobody filters on it
 
-**Answer:** **Create a custom role with only the required query permissions and assign it at the project level.**
+**Answer: Turn on `require_partition_filter`.**
 
-**Typical permissions:** `bigquery.jobs.create`, `bigquery.tables.getData`, `bigquery.tables.list`.
-
----
-
-## 19. Compute Engine — Multi-Environment Deployment Consistency
-
-**Requirements:** Single base config; environment-specific startup scripts and metadata.
-
-**Answer:** **Create a base custom image and apply startup scripts by environment using instance metadata.**
+Forces every query to include a filter on the partition column. No filter, no full-table scan, no surprise bill.
 
 ---
 
-## 20. Cloud Build + Cloud Deploy — Multi-Service Coordinated Releases
+## 11. Multiple client buckets in one project — each SA sees only its bucket
 
-**Select:**
-- Coordinate release timing to ensure services are promoted in lockstep
-- Manage environment variables for microservices
+**Answer: Bucket-level IAM with Storage Object Admin (optionally with conditions).**
 
-**Why:** Cloud Deploy handles coordinated promotion + rollout status; env/config per service in deployment config.
+Grant each service account access on its specific bucket only. Project-level Storage Admin would give access to everything — exactly what you don't want. Fine-grained ACLs per object are the old way; uniform bucket-level IAM is the modern approach.
 
 ---
 
-## 21. Pub/Sub — Ordered Processing by Shipment ID
+## 12. Pub/Sub drowning in throughput — messages not acked, lots of duplicates
 
-**Select:**
-- Add an `orderingKey` to messages using the shipment ID as the key
-- Enable message ordering on the Pub/Sub topic during creation
+**Pick these two:**
+- **Flow control and concurrency limits** on the subscriber — stop pulling more than you can chew
+- **Increase the ack deadline** — give subscribers more time before Pub/Sub assumes failure and redelivers
 
-**Both required** for ordered delivery per shipment ID.
-
----
-
-## 22. Cloud SQL Read Replicas — Inconsistent Query Results
-
-**Valid explanations (select):**
-- The primary instance is under-provisioned, causing replication writes to throttle
-- Analytics queries are executed using stale snapshots on read replicas
-- Replicas are asynchronously replicating from the primary instance, leading to data lag
-
-**Not valid:**
-- Cross-region latency preventing query execution plan propagation (replicas replicate data/WAL, not plans)
-- Delayed replication for cost optimization (not standard Cloud SQL PostgreSQL setting)
+Duplicates usually mean messages expired before they were acked. Fix the consumer side, don't just switch Push to Pull and hope.
 
 ---
 
-## 23. Cloud Build GitOps Pipeline
+## 13. Pub/Sub consumers falling behind, retries causing duplication
 
-**Requirements:** Build/store artifacts, run tests, deploy when tests pass.
+**Answer: Switch to Pull subscriptions and scale horizontally based on backlog metrics.**
 
-**Select:**
-- Artifact Registry location and permissions
-- Conditional logic using `waitFor` and status checks
+Pull gives you flow control. Multiple pull workers on the same subscription share the load. Scale up when the backlog grows. Push doesn't load-balance across consumers the same way, and ordering keys would actually make things worse here.
 
 ---
 
-## 24. GKE — Correlate Latency Spikes with Container Version
+## 14. Cloud Spanner dashboard queries getting slow — but don't spend more money
 
-**Answer:** **Use log-based metrics including the container version label and visualize metrics in Cloud Monitoring.**
+**Pick these three:**
+- **Interleaved tables** for the policy/claims hierarchy (data lives together physically)
+- **Denormalize** to cut down on expensive joins
+- **Secondary indexes** on columns in your WHERE clauses
 
----
-
-## 25. Terraform — Multi-Environment (Prod/Staging/Dev)
-
-**Requirements:** Different VPC settings, shared template.
-
-**Select:**
-- Use designated backends by environment (separate state per env)
-- Parameterize the VPC module with environment variables
-
-**Do not select:** Separate Git repo per env, workspaces for prod/staging/dev, conditional logic in single `main.tf`.
+**Skip these:**
+- Adding regional replicas — that costs money
+- Moving to BigQuery with batch exports — kills your real-time fraud detection use case
 
 ---
 
-## 26. BigQuery — Table Design for Traffic Logs
+## 15. Cleaning up messy Terraform
 
-**Query pattern:** Filter by `timestamp`, GROUP BY `device_type`.
+**Pick these two:**
+- **`locals`** to DRY up repeated expressions
+- **Modules** for repeated resource blocks
 
-**Answer:** **Partition the table by `timestamp` and cluster by `device_type`.**
-
----
-
-## Quick Pattern Cheat Sheet
-
-| Topic | Go-to Answer Pattern |
-|-------|---------------------|
-| **Cloud Run S2S + VPC** | IAM SA auth + VPC connector + internal ingress |
-| **Multi-zone HA VMs** | Regional MIG + LB + autoscaling |
-| **Incident response** | Disable SA → Audit Logs → Rotate keys |
-| **Folder-scoped audit access** | Security Reviewer at folder level |
-| **GKE tenant isolation** | NetworkPolicy + Pod Security (PSP/PSS) |
-| **Cloud SQL perf** | Scale up + query recommendations + storage/IOPS |
-| **SAP hybrid HA** | Dedicated Interconnect + dual VLAN + BGP |
-| **Cloud Build reuse** | Custom builder Docker images |
-| **Monitoring alerts from logs** | Log-based metric → alert policy |
-| **BigQuery partition abuse** | `require_partition_filter` |
-| **Bucket isolation** | Bucket-level IAM (Storage Object Admin) |
-| **Pub/Sub overload** | Flow control + increase ack deadline |
-| **Pub/Sub consumer lag** | Pull + horizontal scale on backlog |
-| **Spanner latency (no cost)** | Interleaved tables + denormalize + secondary indexes |
-| **Terraform DRY** | Locals + modules |
-| **Batch cost savings** | Preemptible/Spot + scheduled start/stop |
-| **Storage lifecycle** | Standard peak → cheaper class after |
-| **BigQuery least privilege** | Custom role with minimal permissions |
-| **Repeatable VM deploy** | Golden image + metadata startup scripts |
-| **Multi-service deploy** | Cloud Deploy lockstep + env vars |
-| **Pub/Sub ordering** | Enable ordering on topic + orderingKey |
-| **Read replica inconsistency** | Async replication lag / stale reads |
-| **GitOps pipeline** | Artifact Registry + `waitFor` chain |
-| **Version/latency correlation** | Log-based metrics with version label |
-| **Terraform multi-env** | Separate backends + parameterized modules |
-| **BigQuery perf** | Partition filter column + cluster GROUP BY column |
+Hard-coded values and monolithic modules make things worse. `terraform console` is for debugging, not provisioning.
 
 ---
 
-## Common Wrong Answers to Watch For
+## 16. Batch jobs on big VMs, only running 3–5 days a week
 
-- **IAP** — user/browser access, not service-to-service
-- **Public IPs** — when question asks for VPC-internal / low latency
-- **Automatic failover** — HA, not load distribution
-- **Organization Viewer** — when question wants to *limit* cross-department visibility
-- **Project-level Storage Admin** — when question wants per-bucket isolation
-- **Policy-based routing on HA VPN** — GCP uses route-based BGP
-- **Ordering keys for throughput** — serializes delivery, hurts latency at scale
-- **BigQuery batch to BigQuery** — when question requires real-time
-- **Cloud Functions** — when question involves multi-day or high-memory batch jobs
-- **Separate Git repos per environment** — duplicates Terraform code
+**Pick these two:**
+- **Preemptible/Spot VMs with checkpoints** — batch work is the perfect use case
+- **Schedule start/stop** to match the job windows — don't pay for idle days
+
+Don't run 24/7 just to get sustained use discounts. Don't buy committed use if you're only running part-time. And Cloud Functions definitely can't handle multi-day high-memory batch jobs.
 
 ---
 
-*Generated from GCP assessment review session — Jul 2026*
+## 17. Marketing assets — hot for a month, then nobody touches them
+
+**Answer: Lifecycle rule to transition to a cheaper storage class after the peak.**
+
+Keep them in Standard during the busy first month, then auto-move to Nearline/Coldline/Archive when access drops. Don't put them in cold storage from day one (kills peak performance), and don't delete them after 30 days if you might still need them.
+
+---
+
+## 18. BigQuery IAM — users should only run queries, nothing else
+
+**Answer: Custom role with just the query permissions you need, assigned at project level.**
+
+Think `bigquery.jobs.create`, `bigquery.tables.getData`, `bigquery.tables.list`. JobUser alone can't read data. Data Viewer alone can't run jobs. BigQuery Admin is way too broad.
+
+---
+
+## 19. Same base config across dev/staging/prod, but different startup scripts per env
+
+**Answer: One golden custom image + environment-specific startup scripts via instance metadata.**
+
+Same image everywhere for consistency. Different metadata per environment for the stuff that actually changes. Separate Deployment Manager templates per env duplicates your base config instead of sharing it.
+
+---
+
+## 20. Cloud Build + Cloud Deploy for coordinated microservice releases
+
+**Pick these two:**
+- **Coordinate release timing** so services promote in lockstep
+- **Manage environment variables** per microservice/environment
+
+That's what Cloud Deploy is for — lockstep promotion, rollout status tracking, and env/config per target. A single Cloud Run revision name across all services doesn't make sense, and Artifact Registry is necessary but doesn't solve the coordination problem by itself.
+
+---
+
+## 21. Pub/Sub — process shipment updates in order per shipment ID
+
+**Pick both:**
+- **Enable message ordering** on the topic (at creation time)
+- Set **`orderingKey`** to the shipment ID on each message
+
+You need both. One without the other doesn't give you ordering.
+
+---
+
+## 22. Cloud SQL read replicas returning different results
+
+**These three are valid explanations:**
+- Primary is **under-provisioned**, so replication falls behind
+- Analysts are reading **stale data** on replicas (that's just how read replicas work)
+- Replicas use **async replication**, so there's always some lag
+
+**These two are NOT valid:**
+- "Cross-region latency blocking query plan propagation" — replicas sync data/WAL, not execution plans
+- "Delayed replication for cost optimization" — not a thing in Cloud SQL PostgreSQL
+
+---
+
+## 23. GitOps pipeline — build, test, deploy when tests pass
+
+**Pick these two:**
+- **Artifact Registry** location and permissions (where your images live)
+- **`waitFor` and status checks** in Cloud Build (deploy only after tests pass)
+
+Pub/Sub approval notifications are optional. Separate triggers for deploy steps is an anti-pattern — one trigger, chained steps.
+
+---
+
+## 24. "Which container version caused that latency spike?"
+
+**Answer: Log-based metrics that include the container version label, visualized in Cloud Monitoring.**
+
+Log the version → metric grouped by version → correlate with latency charts. Profiler is for code hotspots, not version tracking over time. Audit logs won't help here either.
+
+---
+
+## 25. Terraform for prod/staging/dev with different VPCs but same template
+
+**Pick these two:**
+- **Separate backends** per environment (isolated state)
+- **Parameterized VPC module** with environment-specific variables (via tfvars)
+
+Don't use separate Git repos (code duplication hell). Workspaces aren't great isolation for prod. A single `main.tf` full of conditionals gets messy fast.
+
+---
+
+## 26. BigQuery web traffic logs — filter by timestamp, group by device_type
+
+**Answer: Partition by `timestamp`, cluster by `device_type`.**
+
+Partition on what you filter. Cluster on what you group by. That's the BigQuery golden rule.
+
+---
+
+## Stuff that keeps showing up as wrong answers
+
+When you're stuck between two options, watch out for these traps:
+
+- **IAP** when the question is about service-to-service auth
+- **Public IPs** when they want VPC-internal and low latency
+- **Automatic failover** when they actually mean load distribution
+- **Organization Viewer** when they want to *limit* visibility
+- **Project-level Storage Admin** when they want per-bucket isolation
+- **Policy-based routing** on HA VPN (GCP uses route-based BGP)
+- **Ordering keys** when they want *more* throughput (ordering serializes delivery)
+- **BigQuery batch exports** when they need real-time
+- **Cloud Functions** for multi-day or high-memory workloads
+- **Separate Git repos per environment** in Terraform questions
+
+---
+
+## One-liners if your brain goes blank mid-interview
+
+| If they ask about… | Say this |
+|---|---|
+| Cloud Run talking inside a VPC | IAM SA auth + VPC connector + internal ingress |
+| VMs across zones with autoscaling | Regional MIG + load balancer |
+| Compromised account | Disable it → check Audit Logs → rotate keys |
+| Audit read-only in one folder | Security Reviewer at folder level |
+| GKE tenant isolation | NetworkPolicy + Pod Security |
+| Cloud SQL slow under load | Scale up + query recommendations + more storage/IOPS |
+| SAP hybrid HA | Dedicated Interconnect + dual VLAN + BGP |
+| Reusable Cloud Build logic | Custom builder Docker images |
+| Alert from application logs | Log-based metric → alert policy |
+| Users skipping partition filters | `require_partition_filter` |
+| One SA per client bucket | Bucket-level IAM |
+| Pub/Sub overload / duplicates | Flow control + longer ack deadline |
+| Pub/Sub consumers lagging | Pull + scale on backlog |
+| Spanner slow but no budget | Interleave + denormalize + secondary indexes |
+| Messy Terraform | Locals + modules |
+| Batch jobs only some days | Spot/preemptible + scheduled start/stop |
+| Storage hot then cold | Lifecycle rule to cheaper class |
+| BigQuery least privilege | Custom role with minimal permissions |
+| Same image, different env config | Golden image + metadata startup scripts |
+| Multi-service releases | Cloud Deploy lockstep + env vars |
+| Ordered Pub/Sub messages | Enable ordering on topic + orderingKey |
+| Replica inconsistency | Async replication lag — it's expected |
+| GitOps pipeline | Artifact Registry + waitFor chain |
+| Latency vs deploy version | Log-based metrics with version label |
+| Terraform multi-env | Separate state backends + parameterized modules |
+| BigQuery table design | Partition the filter column, cluster the GROUP BY column |
+
+---
+
+Good luck — you've got this. 🤞
+
+*From our GCP assessment review — Jul 2026*
